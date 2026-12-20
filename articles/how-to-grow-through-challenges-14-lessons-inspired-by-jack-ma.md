@@ -379,10 +379,6 @@ The article is a reflection on these ideas, not a verbatim transcript or a direc
 
 This article was inspired by a motivational talk featuring Jack Ma. To explore the ideas in their original context, you can watch the full video on YouTube.
 
-## Watch the Original Video
-
-This article was inspired by a motivational talk featuring Jack Ma. To explore the ideas in their original context, you can watch the full video on YouTube.
-
 [https://youtu.be/lblBTi0vl14?si=Y6437Xrotf](https://youtu.be/lblBTi0vl14?si=Y6437Xrotfcq2ydg)[cq2ydg](https://youtu.be/lblBTi0vl14?si=Y6437Xrotfcq2ydg)
 
 ## Help Us Share More Ideas That Make a Difference
