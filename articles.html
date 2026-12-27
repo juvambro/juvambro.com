@@ -266,12 +266,15 @@ date.textContent = Number.isNaN(parsedDate.getTime())
         marked.parse(article.body)
       );
 
-      button.addEventListener("click", () => {
-        const isHidden = content.style.display === "none";
-        content.style.display = isHidden ? "block" : "none";
-        button.textContent = isHidden ? "Close article" : "Read article";
-      });
+     button.addEventListener("click", () => {
+  const isHidden = content.style.display === "none";
+  content.style.display = isHidden ? "block" : "none";
+  button.textContent = isHidden ? "Close article" : "Read article";
 
+  if (isHidden) {
+    loadGiscus();
+  }
+});
       const shareBox = document.createElement("div");
       shareBox.className = "article-share";
 
@@ -319,7 +322,45 @@ date.textContent = Number.isNaN(parsedDate.getTime())
 
       shareBox.append(shareLabel, whatsappLink, facebookLink, copyButton, shareStatus);
       content.appendChild(shareBox);
+      // Comments and reactions for this article
+      const discussionSection = document.createElement("div");
+      discussionSection.style.cssText =
+        "margin-top:30px;padding-top:20px;border-top:1px solid #eeeeee;";
 
+      const discussionTitle = document.createElement("h3");
+      discussionTitle.textContent = "Join the discussion";
+      discussionTitle.style.marginBottom = "15px";
+
+      const discussion = document.createElement("div");
+      discussion.id = "giscus-" + article.slug;
+
+      discussionSection.append(discussionTitle, discussion);
+      content.appendChild(discussionSection);
+            const loadGiscus = () => {
+        if (discussion.dataset.loaded === "true") return;
+
+        discussion.dataset.loaded = "true";
+
+        const script = document.createElement("script");
+        script.src = "https://giscus.app/client.js";
+        script.async = true;
+        script.crossOrigin = "anonymous";
+
+        script.setAttribute("data-repo", "juvambro/juvambro.com");
+        script.setAttribute("data-repo-id", "R_kgDOUBabzw");
+        script.setAttribute("data-category", "General");
+        script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
+        script.setAttribute("data-mapping", "specific");
+        script.setAttribute("data-term", article.slug);
+        script.setAttribute("data-strict", "0");
+        script.setAttribute("data-reactions-enabled", "1");
+        script.setAttribute("data-emit-metadata", "0");
+        script.setAttribute("data-input-position", "bottom");
+        script.setAttribute("data-theme", "preferred_color_scheme");
+        script.setAttribute("data-lang", "en");
+
+        discussion.appendChild(script);
+      };
       card.append(title, date, description, button, content);
       container.appendChild(card);
 
@@ -328,6 +369,12 @@ date.textContent = Number.isNaN(parsedDate.getTime())
         button.textContent = "Close article";
         setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
       }
+      if (new URLSearchParams(window.location.search).get("article") === article.slug) {
+  content.style.display = "block";
+  button.textContent = "Close article";
+  loadGiscus();
+  setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+}
     });
 
   } catch (error) {
