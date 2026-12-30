@@ -142,7 +142,172 @@
       text-decoration: none;
     }
   </style>
+/* JUVAMBRO ARTICLE ENGAGEMENT */
+.engagement-card {
+  margin-top: 35px;
+  padding: 28px;
+  border: 1px solid #e8e5fa;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffffff, #f8f6ff);
+  box-shadow: 0 10px 30px rgba(81, 70, 229, 0.08);
+}
 
+.engagement-heading {
+  margin-bottom: 24px;
+}
+
+.engagement-heading h3 {
+  color: #172033;
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+.engagement-heading p {
+  color: #606779;
+  font-size: 15px;
+}
+
+.reaction-buttons,
+.engagement-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.reaction-buttons {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 18px;
+}
+
+.reaction-button,
+.engagement-action {
+  min-height: 62px;
+  border: 1px solid #e0def0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.reaction-button:hover,
+.engagement-action:hover {
+  border-color: #7651e8;
+  transform: translateY(-2px);
+}
+
+.reaction-button.active {
+  border: 2px solid #7541e8;
+  background: #f0eaff;
+  color: #5422c7;
+  box-shadow: 0 5px 15px rgba(117, 65, 232, .12);
+}
+
+.reaction-count {
+  margin-left: 8px;
+  color: #606779;
+  font-weight: 600;
+}
+
+.engagement-actions {
+  grid-template-columns: 1.5fr 1fr 1fr;
+}
+
+.engagement-action.primary {
+  background: linear-gradient(135deg, #7541e8, #5020bd);
+  border-color: #7541e8;
+  color: #ffffff;
+}
+
+.engagement-panel {
+  display: none;
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #e8e5fa;
+}
+
+.comment-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.comment-form input,
+.comment-form textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #ddd9ed;
+  border-radius: 10px;
+  font: inherit;
+  color: #172033;
+  background: #ffffff;
+}
+
+.comment-form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.comment-submit {
+  justify-self: start;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #6240d9;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comment-item {
+  padding: 15px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.comment-item strong {
+  color: #172033;
+}
+
+.comment-item p {
+  margin-top: 5px;
+  color: #606779;
+  overflow-wrap: anywhere;
+}
+
+.engagement-status {
+  min-height: 20px;
+  margin-top: 10px;
+  color: #287a73;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .engagement-card {
+    padding: 18px;
+  }
+
+  .engagement-heading h3 {
+    font-size: 20px;
+  }
+
+  .reaction-buttons {
+    gap: 8px;
+  }
+
+  .reaction-button {
+    font-size: 14px;
+    min-height: 55px;
+  }
+
+  .engagement-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .engagement-action.primary {
+    grid-column: 1 / -1;
+  }
+}
 </head>
 
 <body>
@@ -169,8 +334,39 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+  // =====================================
+// JUVAMBRO SUPABASE CONNECTION
+// =====================================
+
+const SUPABASE_URL = "https://gfyklrfjrdfyjbnuopdk.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Zm-U_5K18PHBlc57rf2K7g_YMSV5cJm";
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+// Create or retrieve an anonymous visitor session
+async function ensureVisitorSession() {
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError) throw sessionError;
+
+  if (sessionData.session) {
+    return sessionData.session;
+  }
+
+  const { data, error } =
+    await supabaseClient.auth.signInAnonymously();
+
+  if (error) throw error;
+
+  return data.session;
+}
 async function loadArticles() {
   const container = document.getElementById("articles");
 
@@ -322,45 +518,7 @@ date.textContent = Number.isNaN(parsedDate.getTime())
 
       shareBox.append(shareLabel, whatsappLink, facebookLink, copyButton, shareStatus);
       content.appendChild(shareBox);
-      // Comments and reactions for this article
-      const discussionSection = document.createElement("div");
-      discussionSection.style.cssText =
-        "margin-top:30px;padding-top:20px;border-top:1px solid #eeeeee;";
-
-      const discussionTitle = document.createElement("h3");
-      discussionTitle.textContent = "Join the discussion";
-      discussionTitle.style.marginBottom = "15px";
-
-      const discussion = document.createElement("div");
-      discussion.id = "giscus-" + article.slug;
-
-      discussionSection.append(discussionTitle, discussion);
-      content.appendChild(discussionSection);
-            const loadGiscus = () => {
-        if (discussion.dataset.loaded === "true") return;
-
-        discussion.dataset.loaded = "true";
-
-        const script = document.createElement("script");
-        script.src = "https://giscus.app/client.js";
-        script.async = true;
-        script.crossOrigin = "anonymous";
-
-        script.setAttribute("data-repo", "juvambro/juvambro.com");
-        script.setAttribute("data-repo-id", "R_kgDOUBabzw");
-        script.setAttribute("data-category", "General");
-        script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
-        script.setAttribute("data-mapping", "specific");
-        script.setAttribute("data-term", article.slug);
-        script.setAttribute("data-strict", "0");
-        script.setAttribute("data-reactions-enabled", "1");
-        script.setAttribute("data-emit-metadata", "0");
-        script.setAttribute("data-input-position", "bottom");
-        script.setAttribute("data-theme", "preferred_color_scheme");
-        script.setAttribute("data-lang", "en");
-
-        discussion.appendChild(script);
-      };
+    
       card.append(title, date, description, button, content);
       container.appendChild(card);
 
