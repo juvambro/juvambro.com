@@ -366,7 +366,7 @@ async function ensureVisitorSession() {
 
   return data.session;
 }
-  async function (articleSlug) {
+  function loadGiscus(articleSlug) {
     const target = document.getElementById("engagement-" + articleSlug);
     if (!target || target.dataset.loaded === "true") return;
 
