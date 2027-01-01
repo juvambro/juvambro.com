@@ -366,56 +366,7 @@ async function ensureVisitorSession() {
 
   return data.session;
 }
-  function loadGiscus(articleSlug) {
-    const target = document.getElementById("engagement-" + articleSlug);
-    if (!target || target.dataset.loaded === "true") return;
-
-    target.dataset.loaded = "true";
-
-    try {
-        const { data: counts, error: countError } = await supabase.rpc(
-            "get_article_reaction_counts",
-            { p_article_slug: articleSlug }
-        );
-
-        if (countError) throw countError;
-
-        target.innerHTML = `
-            <div class="engagement-card">
-                <div class="engagement-heading">
-                    <h3>What do you think?</h3>
-                    <p>Share your reaction and join the conversation.</p>
-                </div>
-
-                <div class="reaction-buttons">
-                    <button class="reaction-button" data-reaction="like">
-                        👍 Like <span class="reaction-count">${counts?.likes ?? 0}</span>
-                    </button>
-                    <button class="reaction-button" data-reaction="dislike">
-                        👎 Dislike <span class="reaction-count">${counts?.dislikes ?? 0}</span>
-                    </button>
-                </div>
-
-                <div class="engagement-panel">
-                    <h3>Leave a comment</h3>
-                    <form class="comment-form">
-                        <input name="name" placeholder="Your name" required>
-                        <textarea name="content" placeholder="Write your comment..." required></textarea>
-                        <button class="comment-submit" type="submit">Post comment</button>
-                    </form>
-                    <div class="engagement-status"></div>
-                    <div class="comments-list"></div>
-                </div>
-            </div>
-        `;
-
-        // Comment and reaction handlers will be added next.
-    } catch (error) {
-        target.dataset.loaded = "false";
-        target.textContent = "Engagement is temporarily unavailable.";
-        console.error(error);
-    }
-}
+  
 function loadGiscus(articleSlug) {
     const target = document.getElementById("giscus-" + articleSlug);
     if (!target || target.dataset.loaded === "true") return;
@@ -426,6 +377,33 @@ function loadGiscus(articleSlug) {
     script.src = "https://giscus.app/client.js";
     script.async = true;
     script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", "juvambro/juvambro.com");
+    script.setAttribute("data-repo-id", "R_kgDOUBabzw");
+    script.setAttribute("data-category", "General");
+    script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
+    script.setAttribute("data-mapping", "specific");
+    script.setAttribute("data-term", articleSlug);
+    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-reactions-enabled", "1");
+    script.setAttribute("data-emit-metadata", "0");
+    script.setAttribute("data-input-position", "bottom");
+    script.setAttribute("data-theme", "preferred_color_scheme");
+    script.setAttribute("data-lang", "en");
+
+    target.appendChild(script);
+}
+  function loadGiscus(articleSlug) {
+    const target = document.getElementById("giscus-" + articleSlug);
+
+    if (!target || target.dataset.loaded === "true") return;
+
+    target.dataset.loaded = "true";
+
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+
     script.setAttribute("data-repo", "juvambro/juvambro.com");
     script.setAttribute("data-repo-id", "R_kgDOUBabzw");
     script.setAttribute("data-category", "General");
