@@ -367,6 +367,31 @@ async function ensureVisitorSession() {
 
   return data.session;
 }
+  function loadGiscus(articleSlug) {
+    const target = document.getElementById("giscus-" + articleSlug);
+    if (!target || target.dataset.loaded === "true") return;
+
+    target.dataset.loaded = "true";
+
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", "juvambro/juvambro.com");
+    script.setAttribute("data-repo-id", "R_kgDOUBabzw");
+    script.setAttribute("data-category", "General");
+    script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
+    script.setAttribute("data-mapping", "specific");
+    script.setAttribute("data-term", articleSlug);
+    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-reactions-enabled", "1");
+    script.setAttribute("data-emit-metadata", "0");
+    script.setAttribute("data-input-position", "bottom");
+    script.setAttribute("data-theme", "preferred_color_scheme");
+    script.setAttribute("data-lang", "en");
+
+    target.appendChild(script);
+}
 async function loadArticles() {
   const container = document.getElementById("articles");
 
@@ -468,7 +493,7 @@ date.textContent = Number.isNaN(parsedDate.getTime())
   button.textContent = isHidden ? "Close article" : "Read article";
 
   if (isHidden) {
-    loadGiscus();
+    loadGiscus(article.slug);
   }
 });
       const shareBox = document.createElement("div");
@@ -518,7 +543,17 @@ date.textContent = Number.isNaN(parsedDate.getTime())
 
       shareBox.append(shareLabel, whatsappLink, facebookLink, copyButton, shareStatus);
       content.appendChild(shareBox);
-    
+    const discussionSection = document.createElement("section");
+discussionSection.className = "article-discussion";
+
+const discussionTitle = document.createElement("h3");
+discussionTitle.textContent = "Join the discussion";
+
+const discussionContainer = document.createElement("div");
+discussionContainer.id = "giscus-" + article.slug;
+
+discussionSection.append(discussionTitle, discussionContainer);
+content.appendChild(discussionSection);
       card.append(title, date, description, button, content);
       container.appendChild(card);
 
@@ -530,7 +565,7 @@ date.textContent = Number.isNaN(parsedDate.getTime())
       if (new URLSearchParams(window.location.search).get("article") === article.slug) {
   content.style.display = "block";
   button.textContent = "Close article";
-  loadGiscus();
+  loadGiscus(article.slug);
   setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
 }
     });
