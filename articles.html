@@ -366,58 +366,35 @@ async function ensureVisitorSession() {
 
   return data.session;
 }
-  
-function loadGiscus(articleSlug) {
-    const target = document.getElementById("giscus-" + articleSlug);
-    if (!target || target.dataset.loaded === "true") return;
+  async function loadEngagement(articleSlug) {
+    const target = document.getElementById("engagement-" + articleSlug);
+    if (!target) return;
 
-    target.dataset.loaded = "true";
+    target.innerHTML = `
+        <div class="engagement-card">
+            <h3>What do you think?</h3>
+            <p>Share your thoughts and join the conversation.</p>
 
-    const script = document.createElement("script");
-    script.src = "https://giscus.app/client.js";
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.setAttribute("data-repo", "juvambro/juvambro.com");
-    script.setAttribute("data-repo-id", "R_kgDOUBabzw");
-    script.setAttribute("data-category", "General");
-    script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
-    script.setAttribute("data-mapping", "specific");
-    script.setAttribute("data-term", articleSlug);
-    script.setAttribute("data-strict", "0");
-    script.setAttribute("data-reactions-enabled", "1");
-    script.setAttribute("data-emit-metadata", "0");
-    script.setAttribute("data-input-position", "bottom");
-    script.setAttribute("data-theme", "preferred_color_scheme");
-    script.setAttribute("data-lang", "en");
+            <div class="reaction-buttons">
+    <button type="button" class="reaction-button" data-reaction="like">
+        👍 Like <span class="reaction-count">0</span>
+    </button>
+    <button type="button" class="reaction-button" data-reaction="dislike">
+        👎 Dislike <span class="reaction-count">0</span>
+    </button>
+</div>
 
-    target.appendChild(script);
-}
-  function loadGiscus(articleSlug) {
-    const target = document.getElementById("giscus-" + articleSlug);
+            <form class="comment-form">
+                <input type="text" name="name" placeholder="Your name" required>
+                <input type="email" name="email" placeholder="Your email" required>
+                <textarea name="content" placeholder="Write your comment..." required></textarea>
+                <button type="submit">Post comment</button>
+            </form>
 
-    if (!target || target.dataset.loaded === "true") return;
-
-    target.dataset.loaded = "true";
-
-    const script = document.createElement("script");
-    script.src = "https://giscus.app/client.js";
-    script.async = true;
-    script.crossOrigin = "anonymous";
-
-    script.setAttribute("data-repo", "juvambro/juvambro.com");
-    script.setAttribute("data-repo-id", "R_kgDOUBabzw");
-    script.setAttribute("data-category", "General");
-    script.setAttribute("data-category-id", "DIC_kwDOUBabz84DOhJN");
-    script.setAttribute("data-mapping", "specific");
-    script.setAttribute("data-term", articleSlug);
-    script.setAttribute("data-strict", "0");
-    script.setAttribute("data-reactions-enabled", "1");
-    script.setAttribute("data-emit-metadata", "0");
-    script.setAttribute("data-input-position", "bottom");
-    script.setAttribute("data-theme", "preferred_color_scheme");
-    script.setAttribute("data-lang", "en");
-
-    target.appendChild(script);
+            <div class="engagement-status"></div>
+            <div class="comments-list"></div>
+        </div>
+    `;
 }
   async function loadArticles() {
   const container = document.getElementById("articles");
