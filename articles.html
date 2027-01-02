@@ -338,64 +338,150 @@
 <script>
   // =====================================
 // JUVAMBRO SUPABASE CONNECTION
-// =====================================
-
 const SUPABASE_URL = "https://gfyklrfjrdfyjbnuopdk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Zm-U_5K18PHBlc57rf2K7g_YMSV5cJm";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const supabaseClient = supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+function getVisitorId() {
+  let id = localStorage.getItem("juvambro_visitor_id");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("juvambro_visitor_id", id);
+  }
+  return id;
+}
 
-// Create or retrieve an anonymous visitor session
-async function ensureVisitorSession() {
-  const { data: sessionData, error: sessionError } =
-    await supabaseClient.auth.getSession();
+async function loadEngagement(articleSlug) {
+  const target = document.getElementById("engagement-" + articleSlug);
+  if (!target || target.dataset.loaded === "true") return;
+  target.dataset.loaded = "true";
 
-  if (sessionError) throw sessionError;
+  target.innerHTML = `
+    <div class="engagement-card">
+      <div class="engagement-heading">
+        <h3>What do you think?</h3>
+        <p>Share your reaction and join the conversation.</p>
+      </div>
+      <div class="reaction-buttons" aria-label="Article reactions">
+        <button type="button" class="reaction-button" data-reaction="like">👍 Like <span class="reaction-count">0</span></button>
+        <button type="button" class="reaction-button" data-reaction="dislike">👎 Dislike <span class="reaction-count">0</span></button>
+      </div>
+      <div class="engagement-panel" style="display:block">
+        <h3>Leave a comment</h3>
+        <form class="comment-form">
+          <label>Your name<input type="text" name="name" maxlength="80" autocomplete="name" required></label>
+          <label>Your email<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+          <label>Your comment<textarea name="content" maxlength="3000" required></textarea></label>
+          <button class="comment-submit" type="submit">Post comment</button>
+        </form>
+        <p class="engagement-status" aria-live="polite"></p>
+        <div class="comments-list"><h3>Comments</h3><p>Loading comments…</p></div>
+      </div>
+    </div>`;
 
-  if (sessionData.session) {
-    return sessionData.session;
+  const status = target.querySelector(".engagement-status");
+  const visitorId = getVisitorId();
+  const reactionButtons = [...target.querySelectorAll(".reaction-button")];
+
+  async function refreshReactions() {
+    const { data, error } = await supabaseClient.rpc("get_article_reaction_counts", { p_article_slug: articleSlug });
+    if (error) throw error;
+    reactionButtons.forEach(button => {
+      const kind = button.dataset.reaction;
+      button.querySelector(".reaction-count").textContent = Number(data?.[kind + "s"] || 0);
+    });
   }
 
-  const { data, error } =
-    await supabaseClient.auth.signInAnonymously();
+  try {
+    await refreshReactions();
+    const { data: existingReaction, error: reactionReadError } = await supabaseClient
+      .from("article_reactions").select("reaction").eq("article_slug", articleSlug).eq("visitor_id", visitorId).maybeSingle();
+    if (reactionReadError) throw reactionReadError;
+    if (existingReaction) {
+      const active = target.querySelector(`[data-reaction="${existingReaction.reaction}"]`);
+      if (active) active.classList.add("active");
+    }
+  } catch (error) {
+    console.error("Could not load article reactions:", error);
+    status.textContent = "Reactions are temporarily unavailable.";
+  }
 
-  if (error) throw error;
+  reactionButtons.forEach(button => {
+    button.addEventListener("click", async () => {
+      reactionButtons.forEach(item => item.disabled = true);
+      try {
+        const { error } = await supabaseClient.rpc("set_article_reaction", {
+          p_article_slug: articleSlug,
+          p_visitor_id: visitorId,
+          p_reaction: button.dataset.reaction
+        });
+        if (error) throw error;
+        reactionButtons.forEach(item => item.classList.toggle("active", item === button));
+        status.textContent = "Thanks for sharing your reaction!";
+        await refreshReactions();
+      } catch (error) {
+        console.error("Could not save reaction:", error);
+        status.textContent = "Your reaction could not be saved. Please try again.";
+      } finally {
+        reactionButtons.forEach(item => item.disabled = false);
+      }
+    });
+  });
 
-  return data.session;
+  const commentsList = target.querySelector(".comments-list");
+  async function refreshComments() {
+    const { data, error } = await supabaseClient.from("article_comments")
+      .select("name, content, created_at").eq("article_slug", articleSlug)
+      .eq("approved", true).order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    commentsList.innerHTML = "<h3>Comments</h3>";
+    if (!data || data.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "Be the first to share your thoughts.";
+      commentsList.appendChild(empty);
+      return;
+    }
+    data.forEach(comment => {
+      const item = document.createElement("article");
+      item.className = "comment-item";
+      const author = document.createElement("strong");
+      author.textContent = comment.name;
+      const body = document.createElement("p");
+      body.textContent = comment.content;
+      item.append(author, body);
+      commentsList.appendChild(item);
+    });
+  }
+  try { await refreshComments(); }
+  catch (error) {
+    console.error("Could not load comments:", error);
+    commentsList.textContent = "Comments are temporarily unavailable.";
+  }
+
+  target.querySelector(".comment-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector("button[type=submit]");
+    const formData = new FormData(form);
+    submit.disabled = true;
+    status.textContent = "Sending your comment…";
+    try {
+      const { error } = await supabaseClient.from("article_comments").insert({
+        article_slug: articleSlug,
+        name: String(formData.get("name")).trim(),
+        email: String(formData.get("email")).trim(),
+        content: String(formData.get("content")).trim()
+      });
+      if (error) throw error;
+      form.reset();
+      status.textContent = "Thank you! Your comment has been submitted for review.";
+    } catch (error) {
+      console.error("Could not submit comment:", error);
+      status.textContent = "Your comment could not be submitted. Please try again.";
+    } finally { submit.disabled = false; }
+  });
 }
-  async function loadEngagement(articleSlug) {
-    const target = document.getElementById("engagement-" + articleSlug);
-    if (!target) return;
 
-    target.innerHTML = `
-        <div class="engagement-card">
-            <h3>What do you think?</h3>
-            <p>Share your thoughts and join the conversation.</p>
-
-            <div class="reaction-buttons">
-    <button type="button" class="reaction-button" data-reaction="like">
-        👍 Like <span class="reaction-count">0</span>
-    </button>
-    <button type="button" class="reaction-button" data-reaction="dislike">
-        👎 Dislike <span class="reaction-count">0</span>
-    </button>
-</div>
-
-            <form class="comment-form">
-                <input type="text" name="name" placeholder="Your name" required>
-                <input type="email" name="email" placeholder="Your email" required>
-                <textarea name="content" placeholder="Write your comment..." required></textarea>
-                <button type="submit">Post comment</button>
-            </form>
-
-            <div class="engagement-status"></div>
-            <div class="comments-list"></div>
-        </div>
-    `;
-}
   async function loadArticles() {
   const container = document.getElementById("articles");
 
@@ -497,7 +583,7 @@ date.textContent = Number.isNaN(parsedDate.getTime())
   button.textContent = isHidden ? "Close article" : "Read article";
 
   if (isHidden) {
-    loadGiscus(article.slug);
+    loadEngagement(article.slug);
   }
 });
       const shareBox = document.createElement("div");
@@ -551,10 +637,10 @@ date.textContent = Number.isNaN(parsedDate.getTime())
 discussionSection.className = "article-discussion";
 
 const discussionTitle = document.createElement("h3");
-discussionTitle.textContent = "Join the discussion";
+discussionTitle.textContent = "Share your thoughts";
 
 const discussionContainer = document.createElement("div");
-discussionContainer.id = "giscus-" + article.slug;
+discussionContainer.id = "engagement-" + article.slug;
 
 discussionSection.append(discussionTitle, discussionContainer);
 content.appendChild(discussionSection);
@@ -569,7 +655,7 @@ content.appendChild(discussionSection);
       if (new URLSearchParams(window.location.search).get("article") === article.slug) {
   content.style.display = "block";
   button.textContent = "Close article";
-  loadGiscus(article.slug);
+  loadEngagement(article.slug);
   setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
 }
     });
